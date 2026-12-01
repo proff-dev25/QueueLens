@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>QueueLens — queue topology auditor</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='6' fill='%23f59e0b'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="styles.css?XTransformPort=__XT_PORT__" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-dot" aria-hidden="true"></span>
+      <span class="brand-name">QueueLens</span>
+      <span class="badge">v0.1.0</span>
+    </div>
+    <nav class="tabs" role="tablist" aria-label="QueueLens views">
+      <button class="tab active" data-tab="topology" role="tab" aria-selected="true">Topology</button>
+      <button class="tab" data-tab="findings" role="tab" aria-selected="false">Findings</button>
+      <button class="tab" data-tab="explain" role="tab" aria-selected="false">Explain</button>
+      <button class="tab" data-tab="probe" role="tab" aria-selected="false">Probe</button>
+      <button class="tab" data-tab="docs" role="tab" aria-selected="false">Docs</button>
+    </nav>
+  </header>
+
+  <main id="main">
+    <div id="error-banner" class="error-banner hidden"></div>
+
+    <!-- ================= Topology ================= -->
+    <section id="view-topology" class="view active">
+      <div class="card" id="scan-card">
+        <h2>Scan a project</h2>
+        <p class="hint">Point QueueLens at any project folder on this machine (absolute path, or relative to the QueueLens root) to extract its BullMQ / RabbitMQ topology — same engine as the CLI.</p>
+        <form id="scan-form" class="probe-form">
+          <input id="scan-path" type="text" spellcheck="false" placeholder="/home/z/my-project/devtools/envledger" aria-label="Project folder to scan" />
+          <button class="btn" type="submit" id="scan-btn">Scan project</button>
+          <button class="btn btn-small" type="button" id="scan-demo" title="Return to the bundled demo fixture">Demo fixture</button>
+        </form>
+        <div id="scan-status" class="hint" role="status"></div>
+      </div>
+      <div id="topo-loading" class="hidden">
+        <div class="skeleton" style="width: 260px"></div>
+        <div class="skeleton skeleton-tall"></div>
+      </div>
+      <div id="topo-stats" class="stats-row hidden"></div>
+      <div class="card hidden" id="topo-card">
+        <div class="card-head">
+          <h2>Topology</h2>
+          <span class="legend">
+            <span class="legend-item"><svg width="26" height="8"><line x1="0" y1="4" x2="26" y2="4" stroke="#f59e0b" stroke-width="2"/></svg> publish</span>
+            <span class="legend-item"><svg width="26" height="8"><line x1="0" y1="4" x2="26" y2="4" stroke="#8b98a9" stroke-width="2"/></svg> consume</span>
+            <span class="legend-item"><svg width="26" height="8"><line x1="0" y1="4" x2="26" y2="4" stroke="#ef4444" stroke-width="2" stroke-dasharray="5 4"/></svg> problem (dashed red)</span>
+          </span>
+        </div>
+        <div class="graph-scroll">
+          <svg id="topo-svg" role="img" aria-label="queue topology graph"></svg>
+        </div>
+        <p class="hint">Click a node for its publishers, consumers, repeatables and findings.</p>
+      </div>
+      <div id="topo-detail" class="hidden"></div>
+      <details class="card collapsible hidden" id="topo-mermaid">
+        <summary>Mermaid export</summary>
+        <button id="mermaid-copy" class="btn btn-small">Copy mermaid</button>
+        <pre id="mermaid-pre"></pre>
+      </details>
+    </section>
+
+    <!-- ================= Findings ================= -->
+    <section id="view-findings" class="view">
+      <div id="findings-loading" class="hidden">
+        <div class="skeleton" style="width: 200px"></div>
+        <div class="skeleton skeleton-tall"></div>
+      </div>
+      <div id="findings-body" class="hidden">
+        <div class="chips" id="sev-chips"></div>
+        <div id="findings-list" class="findings-list"></div>
+      </div>
+    </section>
+
+    <!-- ================= Explain ================= -->
+    <section id="view-explain" class="view">
+      <div class="card">
+        <h2>Explain a queue</h2>
+        <p class="hint">Same deep-dive as <code>queuelens explain &lt;name&gt;</code> — publishers, consumers, repeatables, and related findings for one queue or exchange in the current report.</p>
+        <form id="explain-form" class="probe-form">
+          <select id="explain-queue" aria-label="Queue or exchange to explain">
+            <option value="">— pick a queue —</option>
+          </select>
+          <button class="btn" type="submit" id="explain-btn">Explain</button>
+        </form>
+        <div id="explain-status" class="hint" role="status"></div>
+      </div>
+      <div id="explain-loading" class="hidden">
+        <div class="skeleton" style="width: 200px"></div>
+        <div class="skeleton skeleton-tall"></div>
+      </div>
+      <div id="explain-body" class="hidden"></div>
+    </section>
+
+    <!-- ================= Probe ================= -->
+    <section id="view-probe" class="view">
+      <div class="card">
+        <h2>Live BullMQ probe</h2>
+        <p class="hint">Reads waiting / active / completed / failed counters from Redis for every queue found in the static scan. 2s timeout — unreachable Redis is normal, not an error.</p>
+        <form id="probe-form" class="probe-form">
+          <input id="probe-url" type="text" spellcheck="false" placeholder="redis://127.0.0.1:6379" />
+          <button class="btn" type="submit">Probe</button>
+        </form>
+        <div id="probe-result"></div>
+      </div>
+    </section>
+
+    <!-- ================= Docs ================= -->
+    <section id="view-docs" class="view">
+      <div id="docs-loading" class="hidden">
+        <div class="skeleton" style="width: 320px"></div>
+        <div class="skeleton skeleton-tall"></div>
+      </div>
+      <article id="docs-content" class="docs hidden"></article>
+    </section>
+  </main>
+
+  <footer class="footer">
+    QueueLens v0.1.0 · MIT · Built by Anik Paul · CLI ⇄ UI parity
+  </footer>
+
+  <script>window.XT_PORT = __XT_PORT__;</script>
+  <script src="app.js?XTransformPort=__XT_PORT__"></script>
+</body>
+</html>

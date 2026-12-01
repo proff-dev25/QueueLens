@@ -1,0 +1,38 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - name: Install
+        run: bun install --frozen-lockfile
+
+      - name: Typecheck
+        run: bun run typecheck
+
+      - name: Golden demo scan (expect exactly 11 findings)
+        run: |
+          bun run cli -- scan fixtures/demo-worker --json | tee /tmp/queuelens-report.json | grep -c '"code"' | grep -qx 11
+          grep -q '"id": "Q005:repo"' /tmp/queuelens-report.json
+          grep -q '"high": 4' /tmp/queuelens-report.json
+          grep -q '"medium": 4' /tmp/queuelens-report.json
+          grep -q '"low": 1' /tmp/queuelens-report.json
+          grep -q '"info": 2' /tmp/queuelens-report.json
+
+      - name: Mermaid graph renders a flowchart
+        run: bun run cli -- graph fixtures/demo-worker --mermaid | grep -q '^flowchart LR'
+
+      - name: Audit gate (expected to exit 1 — demo has high findings)
+        run: bun run cli -- audit fixtures/demo-worker
+        continue-on-error: true
