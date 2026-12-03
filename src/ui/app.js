@@ -43,8 +43,8 @@
   function hideBanner() { $('error-banner').classList.add('hidden'); }
 
   /* ---------- tabs ---------- */
-  var TABS = ['topology', 'findings', 'explain', 'probe', 'docs'];
-  var LOADERS = { topology: loadTopology, findings: loadFindings, explain: loadExplain, probe: null, docs: loadDocs };
+  var TABS = ['topology', 'findings', 'explain', 'probe', 'docs', 'creator'] /* __creator_tab_support__ */;
+  var LOADERS = { topology: loadTopology, findings: loadFindings, explain: loadExplain, probe: null, docs: loadDocs , creator: null};
 
   function activate(tab) {
     TABS.forEach(function (t) {
